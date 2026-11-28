@@ -1,0 +1,31 @@
+{
+  "exportedFrom": "Made-up sample data (not a real project)",
+  "exportedAt": "2026-11-28",
+  "collections": {
+    "tasks": {
+      "sample-1": { "title": "Sample: set up the project", "epic": "Foundation & data model", "type": "Chore", "priority": "P0", "effort": 3, "owner": "Eng 1 · Tech lead", "sprint": "S1", "status": "in_progress", "start": "2026-11-26", "end": "2026-12-01", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-2": { "title": "Sample: design the sign-in screen", "epic": "Sales App", "type": "Feature", "priority": "P0", "effort": 2, "owner": "Eng 2 · Mobile", "sprint": "S1", "status": "todo", "start": "2026-11-27", "end": "2026-12-02", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-3": { "title": "Sample: build the contact form", "epic": "Sales App", "type": "Feature", "priority": "P1", "effort": 5, "owner": "Eng 2 · Mobile", "sprint": "S1", "status": "todo", "start": "2026-11-28", "end": "2026-12-04", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-4": { "title": "Sample: tidy the test records", "epic": "Zoho integration & clean-up", "type": "Chore", "priority": "P2", "effort": 1, "owner": "Zoho admin", "sprint": "S1", "status": "todo", "start": "2026-12-01", "end": "2026-12-05", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-5": { "title": "Sample: sketch the summary page", "epic": "Management dashboards", "type": "Feature", "priority": "P3", "effort": 2, "owner": "Unassigned", "sprint": "S1", "status": "todo", "start": "2026-12-02", "end": "2026-12-06", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-6": { "title": "Sample: add a weekly chart", "epic": "Management dashboards", "type": "Feature", "priority": "P1", "effort": 3, "owner": "Eng 3 · Backend & Zoho", "sprint": "S2", "status": "todo", "start": "2026-12-08", "end": "2026-12-15", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-7": { "title": "Sample: try a scoring example", "epic": "Matching fundamentals", "type": "Feature", "priority": "P2", "effort": 8, "owner": "Unassigned", "sprint": null, "status": "backlog", "start": "2026-12-16", "end": "2026-12-22", "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-8": { "title": "Sample: idea for a later release", "epic": "Future releases", "type": "Feature", "priority": "P2", "effort": 8, "owner": "Unassigned", "sprint": null, "status": "backlog", "start": null, "end": null, "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-9": { "title": "Sample: another later idea", "epic": "Future releases", "type": "Feature", "priority": "P3", "effort": 3, "owner": "Unassigned", "sprint": null, "status": "backlog", "start": null, "end": null, "desc": "Made-up example task.", "commentCount": 0 },
+      "sample-m1": { "title": "Sample milestone: first demo", "epic": "Sales App", "type": "Milestone", "priority": "P0", "effort": null, "owner": "Unassigned", "sprint": "S1", "status": "todo", "start": "2026-12-07", "end": "2026-12-07", "desc": "Made-up example milestone.", "commentCount": 0 },
+      "sample-m2": { "title": "Sample milestone: review day", "epic": "Management dashboards", "type": "Milestone", "priority": "P1", "effort": null, "owner": "Unassigned", "sprint": "S2", "status": "todo", "start": "2026-12-20", "end": "2026-12-20", "desc": "Made-up example milestone.", "commentCount": 0 }
+    },
+    "ideas": {},
+    "comments": {}
+  },
+  "docs": {
+    "config/board": {
+      "currentSprint": "S1",
+      "wipLimit": 3,
+      "sprints": [
+        { "id": "S1", "name": "Sprint 1", "start": "2026-11-26", "end": "2026-12-07", "goal": "Sample goal: first demo" },
+        { "id": "S2", "name": "Sprint 2", "start": "2026-12-08", "end": "2026-12-21", "goal": "Sample goal: add reporting" }
+      ]
+    }
+  }
+}

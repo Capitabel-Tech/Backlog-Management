@@ -1,0 +1,6 @@
+{
+  "indexes": [
+    { "collectionGroup": "comments", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "taskId", "order": "ASCENDING" }, { "fieldPath": "at", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

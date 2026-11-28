@@ -1,0 +1,12 @@
+# Keep real board data out of Vercel CLI uploads
+private-data/
+
+# Service account keys grant full access to the database: never commit or upload them
+*adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+
+# Local settings and secrets must never be uploaded
+.env
+.env.local
+.env.*.local

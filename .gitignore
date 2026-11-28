@@ -1,0 +1,20 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+test-results
+playwright-report
+.vercel
+.firebase
+firebase/firestore.rules
+
+# Real board data: never commit
+private-data/
+
+# Service account keys grant full access to the database: never commit or upload them
+*adminsdk*.json
+*service-account*.json
+*serviceAccount*.json

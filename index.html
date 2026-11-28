@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#16264D">
+  <meta name="description" content="PULSE delivery tracker: roadmap timeline with milestones, backlog, sprint Kanban with WIP limit, ideas triage and per-task discussion.">
+  <title>PULSE Delivery Board</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div id="gate-root" hidden></div>
+<div class="wrap" id="board-root">
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">Capitabel · PULSE</span>
+      <h1>Delivery Board</h1>
+      <p>Sales App → Management Dashboards → Matching → Proprietary Indices · 26 Nov 2026 to 28 Mar 2027</p>
+    </div>
+    <div class="top-right">
+      <div class="account" id="account" hidden></div>
+      <div class="status-note" id="sync">Connecting to the shared board…</div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#timeline" data-v="timeline">Roadmap &amp; Milestones</a>
+    <a href="#backlog" data-v="backlog">Backlog<span class="count" id="c-backlog">0</span></a>
+    <a href="#board" data-v="board">Active Work<span class="count" id="c-board">0</span></a>
+    <a href="#ideas" data-v="ideas">Ideas triage<span class="count" id="c-ideas">0</span></a>
+  </nav>
+
+  <section id="v-timeline" class="view"></section>
+  <section id="v-backlog" class="view" hidden></section>
+  <section id="v-board" class="view" hidden></section>
+  <section id="v-ideas" class="view" hidden></section>
+
+  <p class="foot">Open any task to edit it and discuss it in its own thread, so decisions stay with the feature. Dates follow the recommended plan (Option B).</p>
+</div>
+
+<div id="drawer-root"></div>
+<noscript>This board needs JavaScript enabled.</noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
