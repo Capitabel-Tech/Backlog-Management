@@ -74,11 +74,11 @@ When you first sign in to an empty board, the app asks for a data file. Choose i
 
 Only an owner can add people. In the app, open **Team access**, enter an email, choose a role and click **Add and invite**. The person gets an email for setting their own password (it's Firebase's password reset email, so it may look like one). Send them the app address too. You never see their password.
 
-This needs a small piece of server code (`api/team.js` and the `server/` folder), because creating accounts shouldn't be possible from the browser. To make it work:
+This needs a small piece of server code (the `server/` folder), because creating accounts shouldn't be possible from the browser. To make it work:
 
 1. In Firebase, go to **Project settings → Service accounts** and generate a new private key.
 2. On your computer, save the file somewhere **outside this folder** and set `GOOGLE_APPLICATION_CREDENTIALS` to its path. You can paste the whole key into `FIREBASE_SERVICE_ACCOUNT` instead (one line, in single quotes), but the file is safer.
-3. On Vercel, use `FIREBASE_SERVICE_ACCOUNT` (see below).
+3. On your web host, use `FIREBASE_SERVICE_ACCOUNT` (see below).
 
 > **Treat that key like the master password.** It gives full access to your project's data and users. Don't commit it, email it, paste it into a chat or show it in a screenshot. If it ever leaks, delete it in Google Cloud and create a new one.
 
@@ -103,19 +103,34 @@ Good to know:
 
 Anyone who can see the board can also copy what's on it, so only invite people who are allowed to see the data.
 
-## Putting it online with Vercel
+## Putting it online with Render
 
-The project is set up for Vercel. Netlify or Render would need a small adapter for the invitation code. Check that your Vercel plan allows your kind of use. The free Hobby plan has been limited to non-commercial projects.
+The app runs on Render as one **Web Service** (not a Static Site, because invitations need the server).
 
 1. Push this folder to a **private** GitHub repository using Git. Don't drag the files onto GitHub's website, because that skips the list of files Git is told to ignore.
-2. In Vercel, import the repository.
-3. Before deploying, add these environment variables: `VITE_BACKEND`, the six `VITE_FIREBASE_...` settings, `VITE_OWNER_EMAILS` and `FIREBASE_SERVICE_ACCOUNT`. Mark the last one **Sensitive** and use it for **Production** only. Paste the key from `{` to `}` without any quotes around it.
+2. In Render, create a **Web Service** from the repository, with these settings:
+
+   | Setting | Value |
+   |---|---|
+   | Language | Node |
+   | Branch | `main` |
+   | Root Directory | leave empty |
+   | Build Command | `npm ci --include=dev && npm run build` |
+   | Start Command | `npm start` |
+
+3. Add these environment variables one by one: `VITE_BACKEND`, the six `VITE_FIREBASE_...` settings, `VITE_OWNER_EMAILS` and `FIREBASE_SERVICE_ACCOUNT`. For the last one, paste the key from `{` to `}` without any quotes around it.
 4. Deploy.
-5. In Firebase, add your new web address under **Authentication → Settings → Authorised domains**.
-6. Add `APP_URL` in Vercel and redeploy.
+5. In Firebase, add the new web address (without `https://`) under **Authentication → Settings → Authorised domains**.
+6. Add `APP_URL` in Render with the full address, and redeploy.
 7. On the live site, test the owner sign-in, then invite one test address and check what it can and can't do. Do this before sharing the app with your team.
 
-Settings are built into the app, so redeploy whenever you change one.
+`VITE_` settings are built into the website, so rebuild and redeploy after changing one. If auto-deploy is on, **every push to `main` updates the live site**, so test first.
+
+Free instances go to sleep when idle and are slow to wake. Render says they aren't meant for production, so use a paid instance for the team. Check Render's current prices and terms.
+
+### Using Vercel instead
+
+`api/team.js` and `vercel.json` let the same code run on Vercel, with the same environment variables. Check that your Vercel plan allows company use. Other hosts either need to run `npm start` as a Node server, or need their own small adapter.
 
 ## Testing
 
@@ -124,6 +139,7 @@ npm test              # quick tests, no Firebase needed
 npm run test:e2e      # clicks through the app in a browser, using local mode
 npm run test:rules    # checks the database rules on a local emulator (needs Java 21+)
 npm run build         # makes the production build in dist/
+npm start             # serves that build the way Render does
 ```
 
 For the browser tests, install the test browser once with `npx playwright install chromium`. To use the Chrome you already have, set `PW_CHROME_PATH` to its location instead. In PowerShell:
@@ -161,8 +177,8 @@ It's worth knowing these before relying on the board:
 ## Where things are
 
 ```
-api/team.js          server function for invitations (Vercel)
-server/              the invitation logic
+server/              invitation logic and the web server used by `npm start`
+api/team.js          the same invitations as a Vercel function
 src/pages/           the four screens
 src/components/      task panel, sign-in, team access, import
 src/services/        Firebase, local mode, saving and export
