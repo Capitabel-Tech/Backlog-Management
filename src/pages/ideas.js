@@ -2,6 +2,7 @@ import { IDEA_SOURCES } from "../config/constants.js";
 import { state } from "../state/store.js";
 import { $, el } from "../utils/dom.js";
 import { db, note } from "../services/data.js";
+import { pickEpic } from "../services/epics.js";
 
 export function renderIdeas() {
   const root = $("#v-ideas"); root.replaceChildren();
@@ -38,7 +39,7 @@ export function renderIdeas() {
 
 export async function promote(i) {
   try {
-    const ref = await db().collection("tasks").add({ title: i.text, epic: "Future releases", type: "Feature", priority: "P2", effort: null, owner: "Unassigned", sprint: null, status: "backlog", start: null, end: null, desc: "Promoted from ideas triage (" + (i.source || "") + ").", commentCount: 0 });
+    const ref = await db().collection("tasks").add({ title: i.text, epic: pickEpic(state.epics, "Future releases", "last"), type: "Feature", priority: "P2", effort: null, owner: "Unassigned", sprint: null, status: "backlog", start: null, end: null, desc: "Promoted from ideas triage (" + (i.source || "") + ").", commentCount: 0 });
     await db().doc("ideas/" + i.id).update({ status: "promoted", taskId: ref.id });
   } catch (e) { note("Could not promote the idea. " + (e.message || "")); }
 }

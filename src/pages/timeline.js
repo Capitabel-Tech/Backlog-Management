@@ -1,4 +1,3 @@
-import { EPICS } from "../config/constants.js";
 import { state } from "../state/store.js";
 import { $, el } from "../utils/dom.js";
 import { addDays, day, fmt, today } from "../utils/dates.js";
@@ -47,7 +46,8 @@ export function renderTimeline() {
     while (c.getTime() / 864e5 < max) { g.append(el("div", { class: "grid-line", style: `left:${(c.getTime() / 864e5 - min) * ppd}px` })); c.setUTCMonth(c.getUTCMonth() + 1); }
     const tx = (day(TODAY) - min) * ppd; if (tx >= 0 && tx <= W) g.append(el("div", { class: "today", style: `left:${tx}px` })); return g;
   };
-  for (const ep of EPICS) {
+  // A task whose epic isn't listed (saved while the epic was being changed) is still shown, never hidden.
+  for (const ep of new Set([...state.epics, ...dated.map((t) => t.epic)])) {
     const items = dated.filter((t) => t.epic === ep).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
     if (!items.length) continue;
     const er = el("div", { class: "tl-row tl-epic" }, el("div", { class: "tl-label", text: ep }));

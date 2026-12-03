@@ -12,7 +12,9 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
     function email() { return request.auth.token.email.lower(); }
-    function isOwner() { return signedIn() && email() in [__OWNERS__]; }
+    // Owners listed here are permanent. Any owner can appoint more (a member with role 'owner') through the server.
+    function isMainOwner() { return signedIn() && email() in [__OWNERS__]; }
+    function isOwner() { return isMainOwner() || (signedIn() && role() == 'owner'); }
     // Membership belongs to one account (uid), and only while that account still has the invited email.
     function memberDoc() { return /databases/$(database)/documents/members/$(request.auth.uid); }
     function role() { return exists(memberDoc()) && get(memberDoc()).data.email == email() ? get(memberDoc()).data.role : 'none'; }
@@ -27,10 +29,21 @@ service cloud.firestore {
     function dateOrNull(v) { return v == null || isDate(v); }
     function hasExactly(d, fields) { return d.keys().hasOnly(fields) && d.keys().hasAll(fields); }
 
+    // Epics are board data (config/epics), managed by owners. Until that document exists, the built-in list applies.
+    // getAfter: a rename writes the new list and the moved tasks in one batch.
+    function epicsPath() { return /databases/$(database)/documents/config/epics; }
+    function epicNames() { return existsAfter(epicsPath()) ? getAfter(epicsPath()).data.names : [__EPICS__]; }
+    // An unchanged epic is always accepted, so a task can't become uneditable.
+    function validEpic() {
+      return request.resource.data.epic is string
+        && (request.resource.data.epic in epicNames() || (resource != null && request.resource.data.epic == resource.data.epic));
+    }
+    function validEpicList(d) {
+      return hasExactly(d, ['names']) && d.names is list && d.names.size() >= 1 && d.names.size() <= 30;
+    }
     function validTask(d) {
       return hasExactly(d, ['title', 'epic', 'type', 'priority', 'effort', 'owner', 'sprint', 'status', 'start', 'end', 'desc', 'commentCount'])
         && filledText(d.title, 1000)
-        && d.epic in [__EPICS__]
         && d.type in [__TYPES__]
         && d.priority in [__PRIORITIES__]
         && (d.effort == null || (d.effort is number && d.effort >= 0 && d.effort <= 100))
@@ -66,7 +79,7 @@ service cloud.firestore {
     // ---------- collections ----------
     match /tasks/{id} {
       allow read: if isMember();
-      allow create, update: if canWrite() && validTask(request.resource.data);
+      allow create, update: if canWrite() && validTask(request.resource.data) && validEpic();
       allow delete: if isEditor();                       // artifact: only editors see "Delete task"
     }
     match /ideas/{id} {
@@ -89,6 +102,7 @@ service cloud.firestore {
     match /config/{id} {
       allow read: if isMember();
       allow create, update: if isEditor() && id == 'board' && validConfig(request.resource.data);  // artifact rule: config write = admin
+      allow create, update: if isOwner() && id == 'epics' && validEpicList(request.resource.data);
     }
     match /profiles/{uid} {
       allow read: if isMember();

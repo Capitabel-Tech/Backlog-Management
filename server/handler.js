@@ -1,4 +1,5 @@
-// The team API, independent of any web host. Every request must come from a signed-in owner.
+// The team API, independent of any web host. Every request must come from a signed-in owner:
+// one listed in the server settings, or one another owner appointed. All owners have the same rights.
 import { createTeamService, normalizeEmail, TeamError } from "./teamService.js";
 
 const ACTIONS = { invite: "invite", role: "setRole", resend: "resend", remove: "remove" };
@@ -22,8 +23,14 @@ export function createTeamHandler(getDeps, { log = console, now } = {}) {
       let who;
       try { who = await deps.auth.verifyIdToken(token, true); } // true: reject revoked sessions and disabled accounts
       catch (e) { if (BAD_TOKEN.includes(e.code)) return fail(401, "Your sign-in has expired. Sign in again."); throw e; }
-      const isOwner = who.email_verified === true && who.firebase?.sign_in_provider === "password" && deps.ownerEmails.map(normalizeEmail).includes(normalizeEmail(who.email));
-      if (!isOwner) return fail(403, "Only the board owner can manage the team.");
+      const signedIn = who.email_verified === true && who.firebase?.sign_in_provider === "password";
+      const primary = signedIn && deps.ownerEmails.map(normalizeEmail).includes(normalizeEmail(who.email));
+      let isOwner = primary;
+      if (signedIn && !primary) {
+        const snap = await deps.db.collection("members").doc(who.uid).get();
+        isOwner = snap.exists && snap.data().role === "owner" && snap.data().email === normalizeEmail(who.email);
+      }
+      if (!isOwner) return fail(403, "Only a board owner can manage the team.");
 
       let input;
       try { input = typeof body === "string" ? JSON.parse(body) : body; } catch { return fail(400, "The request isn't valid JSON."); }

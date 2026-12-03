@@ -43,7 +43,7 @@ Your settings live in a file called `.env.local` in this folder. It isn't in the
 |---|---|
 | `VITE_BACKEND` | `firebase` or `local` |
 | `VITE_FIREBASE_...` (six settings) | Which Firebase project the app talks to |
-| `VITE_OWNER_EMAILS` | Who owns the board. Separate several with commas. |
+| `VITE_OWNER_EMAILS` | The **permanent owners**. Separate several with commas. |
 | `FIREBASE_SERVICE_ACCOUNT` | **Secret.** The service account key, used only by the server |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Instead of the line above: the path to the key file |
 | `APP_URL` | Optional. The app's address, offered as a link after someone sets a password |
@@ -72,7 +72,7 @@ When you first sign in to an empty board, the app asks for a data file. Choose i
 
 ## Team invitations
 
-Only an owner can add people. In the app, open **Team access**, enter an email, choose a role and click **Add and invite**. The person gets an email for setting their own password (it's Firebase's password reset email, so it may look like one). Send them the app address too. You never see their password.
+Only owners can add people. In the app, open **Team access**, enter an email, choose a role and click **Add and invite**. The person gets an email for setting their own password (it's Firebase's password reset email, so it may look like one). Send them the app address too. You never see their password.
 
 This needs a small piece of server code (the `server/` folder), because creating accounts shouldn't be possible from the browser. To make it work:
 
@@ -90,6 +90,8 @@ Good to know:
 
 ## Roles
 
+**All owners have the same rights**, including giving and removing Owner access in **Team access**. An owner listed in `VITE_OWNER_EMAILS` is permanent and can't be removed from inside the app. Nobody can change or remove their own access.
+
 | | Viewer | Contributor | Editor | Owner |
 |---|:-:|:-:|:-:|:-:|
 | See the board | ✅ | ✅ | ✅ | ✅ |
@@ -100,6 +102,7 @@ Good to know:
 | Change the current sprint and work limit | | | ✅ | ✅ |
 | Import and export data in the app | | | ✅ | ✅ |
 | Manage the team | | | | ✅ |
+| Add, rename and delete epics | | | | ✅ |
 
 Anyone who can see the board can also copy what's on it, so only invite people who are allowed to see the data.
 
@@ -157,14 +160,25 @@ The rules tests download a Firestore emulator the first time. They use made-up d
 - Don't import real data from the code or copy it into `src/` or `public/`. Anything built into the site can be downloaded without signing in.
 - Epic names, task owner names and the page heading *are* part of the code (`src/config/constants.js` and `index.html`), so anyone who can load the site can see them.
 
-## Changing the lists
+## Epics
 
-Epics, owners, statuses, priorities, task types and idea sources are in `src/config/constants.js`. The database rules only accept the values in these lists, so after changing them run `npm run deploy:rules` again. Sprints are stored as data, in the `config/board` document.
+Owners can change epics in the app with **Manage epics** (in local mode it's always available).
+
+- **Add:** the new epic appears in the task form, the Backlog filter and the Roadmap.
+- **Edit:** click Edit, change the name and click Rename. Its tasks are updated at the same time. Click Edit also to see the tasks under the epic, and select one to edit it.
+- **Delete:** you choose another epic and its tasks move there. No task is deleted, and the last epic can't be removed.
+
+The list is stored in the `config/epics` document. Until someone changes it, the board uses the built-in list in `src/config/constants.js`.
+
+## Changing the other lists
+
+Owners, statuses, priorities, task types and idea sources are in `src/config/constants.js`. The database rules only accept the values in these lists, so after changing them run `npm run deploy:rules` again. Sprints are stored as data, in the `config/board` document.
 
 ## Known limitations
 
 It's worth knowing these before relying on the board:
 
+- Change epics one person at a time. If two owners edit the list at the same moment, one change can overwrite the other. A task saved in an old epic during a rename stays visible on the Roadmap under the old name until you move it.
 - The "In Progress" limit is checked by the app, not the database. It can be bypassed, or exceeded if two people move tasks at the same moment.
 - There's no history of who changed what, and no automatic backup. Export the data regularly.
 - If two people move the same task, the later move wins. When saving the task panel, the app does stop you from overwriting someone else's change to the same field.

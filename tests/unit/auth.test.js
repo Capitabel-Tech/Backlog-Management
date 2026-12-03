@@ -19,6 +19,10 @@ describe("access after sign-in", () => {
     expect(await resolveRole(database(member), person({ email: "other@b.in" }))).toMatchObject({ role: null, reason: "not_member" });
     expect(await resolveRole(database({ "members/a@b.in": { role: "editor" } }), person())).toMatchObject({ role: null, reason: "not_member" });
   });
+  it("treats an appointed owner as an owner, and others not", async () => {
+    expect(await resolveRole(database({ "members/u1": { email: "a@b.in", role: "owner" } }), person())).toEqual({ role: "editor", owner: true });
+    expect(await resolveRole(database(member), person())).not.toHaveProperty("owner");
+  });
   it("requires a password sign-in and a verified email", async () => {
     expect(await resolveRole(database(member), person({ provider: "google.com" }))).toEqual({ role: null, reason: "password_required" });
     expect(await resolveRole(database(member), { email: "a@b.in", emailVerified: false })).toEqual({ role: null, reason: "unverified" });

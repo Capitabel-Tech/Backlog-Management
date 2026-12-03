@@ -47,6 +47,16 @@ export class LocalStore {
     this.queue = run.catch(() => {});
     return run;
   }
+  /** Like Firestore's batch: nothing is applied until commit. */
+  batch() {
+    const writes = [];
+    return {
+      set: (ref, value) => writes.push(() => ref.set(value)),
+      update: (ref, patch) => writes.push(() => ref.update(patch)),
+      delete: (ref) => writes.push(() => ref.delete()),
+      commit: async () => { for (const write of writes) await write(); },
+    };
+  }
   doc(path) { const [col, id] = this.#split(path); return new LocalDocRef(this, col, id); }
   /** Replace everything (used by import / reset). */
   replaceAll(next) { this.data = clone(next); this.#persist(); this.#emit(); }

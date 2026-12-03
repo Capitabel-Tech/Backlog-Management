@@ -181,6 +181,85 @@ test("an older open task panel does not overwrite newer changes", async ({ page,
   await expect(page.locator("#f-desc")).toHaveValue("Note from the older panel");
 });
 
+test("manage epics: add, rename and delete keep every task", async ({ page }) => {
+  const dialog = page.getByRole("dialog", { name: "Manage epics" });
+  const msg = dialog.locator(".flash");
+  const rows = dialog.locator("li[data-epic]");
+  await page.getByRole("button", { name: "Manage epics" }).click();
+  await expect(rows).toHaveCount(8);
+  await dialog.getByLabel("New epic name").fill("Pilot rollout");
+  await dialog.getByRole("button", { name: "Add epic" }).click();
+  await expect(msg).toHaveText("Added “Pilot rollout”.");
+  await expect(rows).toHaveCount(9);
+  await dialog.getByLabel("New epic name").fill("sales app");
+  await dialog.getByRole("button", { name: "Add epic" }).click();
+  await expect(msg).toHaveText("There is already an epic with that name.");
+
+  const sales = dialog.locator('li[data-epic="Sales App"]');
+  await expect(sales.getByRole("button", { name: "Rename" })).toBeHidden(); // only inside Edit
+  await sales.getByRole("button", { name: "Edit Sales App" }).click();
+  await sales.getByRole("button", { name: "Cancel" }).click();
+  await expect(sales.getByLabel("Name of Sales App")).toBeHidden();
+  await sales.getByRole("button", { name: "Edit Sales App" }).click();
+  await sales.getByLabel("Name of Sales App").fill("Field app");
+  await sales.getByRole("button", { name: "Rename" }).click();
+  await expect(msg).toHaveText(/^Renamed\. [1-9]\d* tasks? updated\.$/);
+
+  const renamed = dialog.locator('li[data-epic="Field app"]');
+  await renamed.getByRole("button", { name: "Delete Field app" }).click();
+  await renamed.getByLabel("Move tasks from Field app to").selectOption("Pilot rollout");
+  await renamed.getByRole("button", { name: "Delete epic" }).click();
+  await expect(msg).toContainText("Deleted “Field app” and moved");
+  await expect(rows).toHaveCount(8);
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await expect(page.locator(".summary")).toContainText("of 9 tasks done"); // nothing was lost
+  await expect(page.locator(".tl-epic", { hasText: "Pilot rollout" })).toBeVisible();
+  await expect(page.locator(".tl-epic", { hasText: "Field app" })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("link", { name: /Backlog/ }).click();
+  await page.getByRole("button", { name: "New task" }).click();
+  await expect(page.locator("#f-epic option", { hasText: "Pilot rollout" })).toHaveCount(1);
+  await expect(page.locator("#f-epic option", { hasText: "Sales App" })).toHaveCount(0);
+});
+
+test("manage epics: view the tasks under an epic and edit one", async ({ page }) => {
+  await page.getByRole("button", { name: "Manage epics" }).click();
+  const sales = page.locator('li[data-epic="Sales App"]');
+  await expect(sales.locator(".epic-task")).toHaveCount(0);
+  await sales.getByRole("button", { name: "Edit Sales App" }).click();
+  const before = await sales.locator(".epic-task").count();
+  expect(before).toBeGreaterThan(1);
+  await sales.locator(".epic-task", { hasText: "Sample: design the sign-in screen" }).click();
+  await page.locator("#f-title").fill("Sample: edited from the epic");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".drawer .flash")).toHaveText("Saved.");
+  await page.getByRole("button", { name: "← Back to epics" }).click();
+  await expect(sales.locator(".epic-task", { hasText: "Sample: edited from the epic" })).toBeVisible();
+  await sales.locator(".epic-task", { hasText: "Sample: edited from the epic" }).click();
+  await page.locator("#f-epic").selectOption("Future releases");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".drawer .flash")).toHaveText("Saved.");
+  await page.getByRole("button", { name: "← Back to epics" }).click();
+  await expect(sales.locator(".epic-task")).toHaveCount(before - 1);
+});
+
+test("manage epics: create an epic and add a task under it", async ({ page }) => {
+  await page.getByRole("button", { name: "Manage epics" }).click();
+  await page.getByLabel("New epic name").fill("Pilot rollout");
+  await page.getByRole("button", { name: "Add epic" }).click();
+  const pilot = page.locator('li[data-epic="Pilot rollout"]');
+  await expect(pilot).toContainText("No tasks under this epic yet.");
+  await pilot.getByRole("button", { name: "Add task to Pilot rollout" }).click();
+  await expect(page.locator("#f-epic")).toHaveValue("Pilot rollout");
+  await page.locator("#f-title").fill("First pilot task");
+  await page.getByRole("button", { name: "Create task" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
+  await page.getByRole("button", { name: "← Back to epics" }).click();
+  await expect(pilot.locator(".epic-task")).toHaveText(/First pilot task/);
+  await expect(pilot).toContainText("1 task");
+});
+
 test("renders on a phone @mobile", async ({ page }) => {
   await expect(page.locator(".tabs a")).toHaveCount(4);
   await page.getByRole("link", { name: /Active Work/ }).click();

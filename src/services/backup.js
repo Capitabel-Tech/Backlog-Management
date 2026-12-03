@@ -5,8 +5,10 @@ export async function exportBoard(db) {
     const snap = await db.collection(col).get();
     out.collections[col] = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
   }
-  const cfg = await db.doc("config/board").get();
-  if (cfg.exists) out.docs["config/board"] = cfg.data();
+  for (const path of ["config/board", "config/epics"]) {
+    const snap = await db.doc(path).get();
+    if (snap.exists) out.docs[path] = snap.data();
+  }
   return out;
 }
 export function downloadJson(obj, name) {

@@ -17,6 +17,7 @@ function world({ failEmail = false } = {}) {
     editor: { uid: "ed", email: "editor@test.in", email_verified: true, firebase: { sign_in_provider: "password" } },
     unverifiedOwner: { uid: "x", email: OWNER, email_verified: false, firebase: { sign_in_provider: "password" } },
     googleOwner: { uid: "g", email: OWNER, email_verified: true, firebase: { sign_in_provider: "google.com" } },
+    appointed: { uid: "boss-uid", email: "boss@test.in", email_verified: true, firebase: { sign_in_provider: "password" } },
   };
   const auth = {
     verifyIdToken: async (t, checkRevoked) => { if (!checkRevoked) throw new Error("must check revocation"); if (!tokens[t]) throw err("auth/argument-error"); return tokens[t]; },
@@ -83,7 +84,7 @@ describe("inviting", () => {
   });
   it("validates input, protects owners, and refuses duplicates without resetting their password", async () => {
     const w = world();
-    for (const bad of [{ email: "nope" }, { email: "a/b@c.in" }, { role: "owner" }, { email: OWNER }]) expect((await w.call(invite(bad))).status).toBe(400);
+    for (const bad of [{ email: "nope" }, { email: "a/b@c.in" }, { role: "superuser" }, { email: OWNER }]) expect((await w.call(invite(bad))).status).toBe(400);
     await w.call(invite());
     const password = w.users.get("u1").password;
     expect((await w.call(invite({ role: "editor" }))).status).toBe(409);
@@ -149,5 +150,29 @@ describe("settings and email sending", () => {
     expect(seen).toEqual(["/api/team", "Bearer tok"]);
     await expect(teamRequest(async () => "t", {}, async () => ({ ok: false, json: async () => ({ error: "Only the board owner can manage the team." }) }))).rejects.toThrow("Only the board owner");
     await expect(teamRequest(async () => "t", {}, async () => ({ ok: false, json: async () => { throw new Error("html"); } }))).rejects.toThrow("isn't available");
+  });
+});
+
+describe("owners are equal", () => {
+  const appoint = (w) => w.docs.set("members/boss-uid", { email: "boss@test.in", role: "owner" });
+  it("lets any owner give, change and remove Owner access", async () => {
+    const w = world(); appoint(w);
+    expect((await w.call(invite({ role: "owner" }), "appointed")).status).toBe(200);
+    expect(w.docs.get("members/u1").role).toBe("owner");
+    expect((await w.call({ action: "role", uid: "u1", role: "viewer" }, "appointed")).status).toBe(200);
+    expect((await w.call({ action: "role", uid: "u1", role: "owner" }, "appointed")).status).toBe(200);
+    expect((await w.call({ action: "remove", uid: "u1" }, "appointed")).status).toBe(200);
+  });
+  it("won't let owners change or remove themselves, or touch a permanent owner", async () => {
+    const w = world(); appoint(w);
+    expect((await w.call({ action: "role", uid: "boss-uid", role: "viewer" }, "appointed")).status).toBe(400);
+    expect((await w.call({ action: "remove", uid: "boss-uid" }, "appointed")).status).toBe(400);
+    expect((await w.call(invite({ email: OWNER, role: "viewer" }), "appointed")).status).toBe(400);
+    expect(w.docs.get("members/boss-uid").role).toBe("owner");
+  });
+  it("ignores an owner entry that belongs to a different email", async () => {
+    const w = world();
+    w.docs.set("members/boss-uid", { email: "someone-else@test.in", role: "owner" });
+    expect((await w.call(invite(), "appointed")).status).toBe(403);
   });
 });

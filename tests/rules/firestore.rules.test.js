@@ -120,3 +120,64 @@ describe("data checks and tightened access", () => {
     }
   });
 });
+
+describe("epics", () => {
+  const contribDb = () => ctx("contrib", "contrib@test.in");
+  const owner = () => ctx("owner", "owner@test.in");
+  const list = (names) => ({ names });
+  it("can be changed only by an owner, with a sensible list", async () => {
+    for (const [uid, email] of [["viewer", "viewer@test.in"], ["contrib", "contrib@test.in"], ["editor", "editor@test.in"]]) {
+      await assertFails(ctx(uid, email).doc("config/epics").set(list(["Mine"])));
+    }
+    await assertSucceeds(owner().doc("config/epics").set(list(["Sales App", "New area"])));
+    await assertSucceeds(ctx("viewer", "viewer@test.in").doc("config/epics").get());
+    await assertFails(owner().doc("config/epics").set(list([])));
+    await assertFails(owner().doc("config/epics").set({ names: ["a"], extra: true }));
+    await assertFails(owner().doc("config/epics").delete());
+  });
+  it("accepts tasks in listed epics only", async () => {
+    await assertFails(contribDb().collection("tasks").add(task({ epic: "New area" })));
+    await owner().doc("config/epics").set(list(["New area"]));
+    await assertSucceeds(contribDb().collection("tasks").add(task({ epic: "New area" })));
+    await assertFails(contribDb().collection("tasks").add(task({ epic: "Sales App" })));
+    await assertFails(contribDb().doc("tasks/t1").update({ epic: "Proprietary indices" }));
+    await assertSucceeds(contribDb().doc("tasks/t1").update({ status: "done" })); // old, unlisted epic stays editable
+    await assertSucceeds(contribDb().doc("tasks/t1").update({ epic: "New area" }));
+  });
+  it("renames the list and many tasks in one batch", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      for (let i = 0; i < 80; i++) await c.firestore().doc("tasks/many" + i).set(task());
+    });
+    const db = owner(), batch = db.batch();
+    batch.set(db.doc("config/epics"), list(["Field app"]));
+    for (let i = 0; i < 80; i++) batch.update(db.doc("tasks/many" + i), { epic: "Field app" });
+    await assertSucceeds(batch.commit());
+  });
+  it("refuses the whole batch from someone who isn't an owner", async () => {
+    const db = ctx("editor", "editor@test.in"), batch = db.batch();
+    batch.set(db.doc("config/epics"), list(["Taken over"]));
+    batch.update(db.doc("tasks/t1"), { epic: "Taken over" });
+    await assertFails(batch.commit());
+  });
+});
+
+describe("appointed owners", () => {
+  const boss = () => ctx("boss", "boss@test.in");
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => { await c.firestore().doc("members/boss").set({ email: "boss@test.in", role: "owner" }); });
+  });
+  it("can use the board, manage epics and see the team", async () => {
+    await assertSucceeds(boss().doc("tasks/t1").update({ status: "done" }));
+    await assertSucceeds(boss().doc("config/board").update({ wipLimit: 5 }));
+    await assertSucceeds(boss().doc("config/epics").set({ names: ["Sales App"] }));
+    await assertSucceeds(boss().collection("members").get());
+  });
+  it("still can't write team records from the browser", async () => {
+    await assertFails(boss().doc("members/new").set({ email: "n@test.in", role: "owner" }));
+    await assertFails(boss().doc("members/viewer").update({ role: "owner" }));
+  });
+  it("loses access with a different account or email", async () => {
+    await assertFails(ctx("boss", "changed@test.in").doc("config/epics").set({ names: ["x"] }));
+    await assertFails(ctx("other", "boss@test.in").doc("tasks/t1").get());
+  });
+});

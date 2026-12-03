@@ -1,6 +1,6 @@
 // Team access (Firebase mode, owner only). The list is read from Firestore; every change goes through the server.
 import { ROLES } from "../config/constants.js";
-import { services } from "../state/store.js";
+import { services, state } from "../state/store.js";
 import { $, el } from "../utils/dom.js";
 import { watchMembers } from "../services/firebaseBackend.js";
 import { teamRequest } from "../services/teamApi.js";
@@ -25,6 +25,7 @@ export function openTeam() {
   const name = el("input", { type: "text", id: "team-name", placeholder: "Name (optional)", "aria-label": "Name", maxlength: 100 });
   const email = el("input", { type: "text", id: "team-email", placeholder: "name@capitabel.com", "aria-label": "Email", inputmode: "email", maxlength: 254 });
   const role = el("select", { id: "team-role", "aria-label": "Role" }, ...ROLES.map(([v, l]) => el("option", { value: v, text: l })));
+  role.append(el("option", { value: "owner", text: "Owner · everything, plus manage the team (including owners) and epics" }));
   role.value = "contributor";
   const submit = el("button", { class: "btn primary", type: "submit", text: "Add and invite" });
   const form = el("form", { class: "idea-form", onsubmit: (e) => {
@@ -41,9 +42,9 @@ export function openTeam() {
   const d = el("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": "Team access" },
     el("button", { class: "btn close", onclick: closeTeam, text: "Close" }),
     el("h2", { text: "Team access" }),
-    el("p", { class: "muted", style: "margin:0", text: "Invited people get an email with a link to set their own password. Viewers can read; Contributors can edit tasks, ideas and comments; Editors can also change sprint settings, delete, import and export. Only an owner can manage this list." }),
+    el("p", { class: "muted", style: "margin:0", text: "Invited people get an email with a link to set their own password. Viewers can read; Contributors can edit tasks, ideas and comments; Editors can also change sprint settings, delete, import and export. Owners can manage this list and add, rename or delete epics. All owners have the same rights, including giving and removing Owner access." }),
     form, msg,
-    ownerEmails.length ? el("p", { class: "muted", style: "font-size:12px;margin:0", text: "Owners (always full access, set in firestore.rules): " + ownerEmails.join(", ") }) : null,
+    ownerEmails.length ? el("p", { class: "muted", style: "font-size:12px;margin:0", text: "Permanent owner, can't be removed here: " + ownerEmails.join(", ") }) : null,
     list);
 
   unsub = watchMembers(db, (members) => {
@@ -51,11 +52,13 @@ export function openTeam() {
     if (!members.length) { list.append(el("li", { class: "muted", text: "No one added yet." })); return; }
     for (const m of members.sort((a, b) => (a.email || a.uid).localeCompare(b.email || b.uid))) {
       const label = m.email || `${m.uid} (old entry: remove it, then invite again)`;
-      const sel = el("select", { "aria-label": "Role for " + label, disabled: !m.email, onchange: async () => {
+      const self = m.uid === state.me; // changing or removing yourself is left to another owner
+      const choices = [...ROLES.map(([v]) => v), "owner"];
+      const sel = el("select", { "aria-label": "Role for " + label, disabled: !m.email || self, onchange: async () => {
         if (!(await run(sel, () => call({ action: "role", uid: m.uid, role: sel.value })))) sel.value = m.role;
-      } }, ...ROLES.map(([v]) => { const o = el("option", { value: v, text: v[0].toUpperCase() + v.slice(1) }); if (v === m.role) o.selected = true; return o; }));
-      const resend = m.email ? el("button", { class: "btn", text: "Resend invite", onclick: () => run(resend, async () => { await call({ action: "resend", uid: m.uid }); msg.textContent = `Invite sent again to ${m.email}.`; }) }) : null;
-      const remove = el("button", { class: "btn", text: "Remove", onclick: () => {
+      } }, ...choices.map((v) => { const o = el("option", { value: v, text: v[0].toUpperCase() + v.slice(1) }); if (v === m.role) o.selected = true; return o; }));
+      const resend = m.email && !self ? el("button", { class: "btn", text: "Resend invite", onclick: () => run(resend, async () => { await call({ action: "resend", uid: m.uid }); msg.textContent = `Invite sent again to ${m.email}.`; }) }) : null;
+      const remove = self ? null : el("button", { class: "btn", text: "Remove", onclick: () => {
         if (remove.dataset.confirm !== "1") { remove.dataset.confirm = "1"; remove.textContent = "Press again to remove"; return; }
         run(remove, async () => { const out = await call({ action: "remove", uid: m.uid }); msg.textContent = out.warning || `${label} no longer has access.`; });
       } });

@@ -1,4 +1,4 @@
-import { EPICS, PRIORITIES, TYPES } from "../config/constants.js";
+import { PRIORITIES, TYPES } from "../config/constants.js";
 import { state } from "../state/store.js";
 import { $, el } from "../utils/dom.js";
 import { fmt } from "../utils/dates.js";
@@ -11,12 +11,13 @@ const bf = { epic: "", type: "", priority: "", unscheduled: false, sort: "priori
 
 export function renderBacklog(items) {
   const root = $("#v-backlog"); root.replaceChildren();
+  if (bf.epic && !state.epics.includes(bf.epic)) bf.epic = ""; // renamed or deleted while filtered
   const sel = (key, opts, label) => {
     const s = el("select", { "aria-label": label, onchange: (e) => { bf[key] = e.target.value; renderBacklog(items); } }, el("option", { value: "", text: label }));
     for (const o of opts) { const op = el("option", { value: o, text: o }); if (bf[key] === o) op.selected = true; s.append(op); } return s;
   };
   root.append(el("div", { class: "toolbar" },
-    el("div", { class: "group" }, sel("epic", EPICS, "All epics"), sel("type", TYPES.filter((t) => t !== "Milestone"), "All types"), sel("priority", PRIORITIES, "All priorities"),
+    el("div", { class: "group" }, sel("epic", state.epics, "All epics"), sel("type", TYPES.filter((t) => t !== "Milestone"), "All types"), sel("priority", PRIORITIES, "All priorities"),
       el("label", { class: "muted" }, el("input", { type: "checkbox", checked: bf.unscheduled, onchange: (e) => { bf.unscheduled = e.target.checked; renderBacklog(items); } }), " Unscheduled only")),
     el("div", { class: "group" }, el("span", { class: "muted", text: "Sort" }), seg([["priority", "Priority"], ["effort", "Effort"], ["start", "Start date"]], bf.sort, (s) => { bf.sort = s; renderBacklog(items); }),
       state.canWrite ? el("button", { class: "btn primary", onclick: () => openTask(null), text: "New task" }) : null)));

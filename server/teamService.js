@@ -19,8 +19,9 @@ function checkEmail(value) {
   if (email.length > 254 || !/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(email)) throw new TeamError(400, "Enter a valid email address.");
   return email;
 }
+const ASSIGNABLE = [...ROLE_IDS, "owner"]; // only owners reach this service, and all owners are equal
 function checkRole(role) {
-  if (!ROLE_IDS.includes(role)) throw new TeamError(400, "Choose a role: viewer, contributor or editor.");
+  if (!ASSIGNABLE.includes(role)) throw new TeamError(400, "Choose a role: viewer, contributor, editor or owner.");
   return role;
 }
 function checkUid(uid) {
@@ -79,8 +80,9 @@ export function createTeamService({ auth, db, sendSetupEmail, ownerEmails, now =
       return { uid: user.uid, emailSent: await trySend(email, user.uid) };
     },
 
-    async setRole(input) {
+    async setRole(input, caller) {
       const uid = checkUid(input.uid), role = checkRole(input.role);
+      if (uid === caller.uid) throw new TeamError(400, "You can't change your own role. Ask another owner.");
       if (!(await memberRef(uid).get()).exists) throw new TeamError(404, "That person is no longer on the team.");
       await memberRef(uid).update({ role });
       return { uid, role };

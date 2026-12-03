@@ -161,3 +161,11 @@ input[type=email],input[type=password]{background:var(--surface);border:1px soli
 .team-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px}
 .team-list .txt{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .import-banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:var(--accent);background:var(--accent-soft)}
+.epic-view{display:flex;align-items:center;gap:8px;flex:1 1 100%}
+.epic-view .txt{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.epic-view[hidden],.team-list .idea-form[hidden]{display:none}
+.team-list .idea-form{flex:1 1 100%}
+.epic-tasks{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.epic-tasks[hidden]{display:none}
+.epic-task{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.epic-task:hover{border-color:var(--accent)}

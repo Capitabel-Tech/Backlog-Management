@@ -23,6 +23,7 @@ import { LocalStore, localUser, seedToStore } from "./services/localBackend.js";
 import { importPanel } from "./components/importPanel.js";
 import { loadOriginal, saveOriginal } from "./services/original.js";
 import { onServerConfirmed } from "./services/connection.js";
+import { EPICS_PATH, epicsFrom } from "./services/epics.js";
 
 addEventListener("hashchange", route);
 route();
@@ -35,6 +36,7 @@ async function boot() {
     services.db = store; services.user = localUser();
     accountBar([
       el("span", { class: "mode-badge", title: "No shared backend configured: changes are saved in this browser only.", text: "Local mode · this browser only" }),
+      epicsButton(),
       el("button", { class: "btn", text: "Export data", onclick: async () => downloadJson(await exportBoard(store), `pulse-delivery-board-${new Date().toISOString().slice(0, 10)}.json`) }),
       el("button", { class: "btn", text: "Import data", onclick: () => showLocalImport(store) }),
       el("button", { class: "btn", text: "Reset to original", onclick: (e) => {
@@ -55,6 +57,7 @@ async function boot() {
     services.getToken = () => fbUser.getIdToken();
     const items = [el("span", { class: "mode-badge", text: `${fbUser.displayName || fbUser.email} · ${access.owner ? "owner" : access.role}` })];
     if (access.owner) items.push(el("button", { class: "btn", text: "Team access", onclick: async () => (await import("./components/teamPanel.js")).openTeam() }));
+    if (access.owner) items.push(epicsButton());
     if (access.role === "editor") {
       items.push(el("button", { class: "btn", text: "Export data", onclick: async () => { try { downloadJson(await exportBoard(db), `pulse-delivery-board-${new Date().toISOString().slice(0, 10)}.json`); } catch (e) { note("Export failed. " + (e.message || "")); } } }));
     }
@@ -79,12 +82,15 @@ async function subscribe() {
     render();
   }, (e) => { clearTimeout(timer); note("Tasks could not be loaded (" + (e.code || e.message) + ")."); });
   db.collection("ideas").onSnapshot((s) => { state.ideas = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); render(); }, () => {});
+  db.doc(EPICS_PATH).onSnapshot((s) => { state.epics = epicsFrom(s.exists ? s.data() : null); render(); }, () => {});
   db.doc("config/board").onSnapshot((s) => {
     if (s.exists) state.config = Object.assign({ ...DEFAULT_CONFIG }, s.data());
     render();
   }, () => {});
 }
 
+/** Local mode and owners only; the database rules enforce the same for the shared board. */
+function epicsButton() { return el("button", { class: "btn", text: "Manage epics", onclick: async () => (await import("./components/epicPanel.js")).openEpics() }); }
 function accountBar(children) { const bar = $("#account"); bar.replaceChildren(...children); bar.hidden = false; }
 function showGate() { $("#board-root").hidden = true; $("#gate-root").hidden = false; }
 

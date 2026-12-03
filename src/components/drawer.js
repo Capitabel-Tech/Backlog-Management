@@ -1,19 +1,21 @@
 // Task drawer: edit every field and discuss the task in its own thread (as in the artifact).
-import { EPICS, OWNERS, PRIORITIES, STATUS_ALL, TYPES } from "../config/constants.js";
+import { OWNERS, PRIORITIES, STATUS_ALL, TYPES } from "../config/constants.js";
 import { services, state } from "../state/store.js";
 import { $, el } from "../utils/dom.js";
 import { fmt } from "../utils/dates.js";
 import { inProgressCount, validateTask } from "../utils/tasks.js";
 import { db } from "../services/data.js";
 import { addComment, removeComment, saveTaskChanges } from "../services/taskOps.js";
+import { pickEpic } from "../services/epics.js";
 
 let commentUnsub = null;
 export function closeDrawer() { if (commentUnsub) { commentUnsub(); commentUnsub = null; } $("#drawer-root").replaceChildren(); }
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-export function openTask(id) {
+/** `options.epic` preselects the epic of a new task; `options.back` adds a button back to where this was opened from. */
+export function openTask(id, options = {}) {
   closeDrawer();
-  const t = id ? state.tasks.find((x) => x.id === id) : { title: "", epic: EPICS[1], type: "Feature", priority: "P2", effort: null, owner: "Unassigned", sprint: null, status: "backlog", start: "", end: "", desc: "" };
+  const t = id ? state.tasks.find((x) => x.id === id) : { title: "", epic: pickEpic(state.epics, options.epic || "Sales App"), type: "Feature", priority: "P2", effort: null, owner: "Unassigned", sprint: null, status: "backlog", start: "", end: "", desc: "" };
   if (!t) return;
   const ro = !state.canWrite;
   const base = { ...t }; // the task as it was when this panel opened
@@ -29,8 +31,9 @@ export function openTask(id) {
   let initial = null; // what the form showed when it opened (or was last saved)
   const d = el("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": "Task" },
     el("button", { class: "btn close", onclick: closeDrawer, text: "Close" }),
+    options.back ? el("button", { class: "btn", type: "button", style: "align-self:flex-start", text: options.back.label, onclick: () => { closeDrawer(); options.back.go(); } }) : null,
     field("Title", inp("title", "text", { maxlength: 1000 })),
-    el("div", { class: "row" }, field("Epic", select("epic", EPICS)), field("Type", select("type", TYPES))),
+    el("div", { class: "row" }, field("Epic", select("epic", t.epic && !state.epics.includes(t.epic) ? [...state.epics, t.epic] : state.epics)), field("Type", select("type", TYPES))),
     el("div", { class: "row" }, field("Priority", select("priority", PRIORITIES)), field("Effort (1–8)", inp("effort", "number"))),
     el("div", { class: "row" }, field("Owner", select("owner", OWNERS)), field("Status", select("status", STATUS_ALL))),
     el("div", { class: "row" }, field("Sprint", select("sprint", sprintOpts)), el("span")),
@@ -51,7 +54,7 @@ export function openTask(id) {
             await saveTaskChanges(db(), id, base, changes);
             if (changes.start && !f.start.value) f.start.value = changes.start;
             Object.assign(base, changes); Object.assign(initial, changes);
-          } else { const r = await db().collection("tasks").add({ ...changes, commentCount: 0 }); closeDrawer(); openTask(r.id); return; }
+          } else { const r = await db().collection("tasks").add({ ...changes, commentCount: 0 }); closeDrawer(); openTask(r.id, options); return; }
           msg.textContent = "Saved.";
         } catch (e) { msg.textContent = "Could not save. " + (e.message || ""); }
       } }),

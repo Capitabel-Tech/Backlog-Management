@@ -47,8 +47,9 @@ export async function resolveRole(db, fbUser) {
   try {
     const snap = await db.doc(`members/${fbUser.uid}`).get();
     const member = snap.exists ? snap.data() : null;
-    if (!member || member.email !== email || !["viewer", "contributor", "editor"].includes(member.role)) return { role: null, reason: "not_member" };
-    return { role: member.role };
+    if (!member || member.email !== email || !["viewer", "contributor", "editor", "owner"].includes(member.role)) return { role: null, reason: "not_member" };
+    // An owner has editor rights on the board, plus the team and epic screens.
+    return member.role === "owner" ? { role: "editor", owner: true } : { role: member.role };
   } catch (e) {
     return { role: null, reason: e.code === "permission-denied" ? "not_member" : "error", error: e };
   }
@@ -86,8 +87,8 @@ export function watchMembers(db, next, onError) {
 /** One-time import of the Claude export into an empty Firestore project (editors only). */
 export async function importExport(db, exp) {
   const writes = [];
+  for (const [path, data] of Object.entries(exp.docs || {})) writes.push([path, data]); // settings and epic list first
   for (const [col, docs] of Object.entries(exp.collections || {})) for (const [id, data] of Object.entries(docs)) writes.push([`${col}/${id}`, data]);
-  for (const [path, data] of Object.entries(exp.docs || {})) writes.push([path, data]);
   for (let i = 0; i < writes.length; i += 400) {
     const batch = db.batch();
     for (const [path, data] of writes.slice(i, i + 400)) batch.set(db.doc(path), data);

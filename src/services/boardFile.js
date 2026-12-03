@@ -2,6 +2,7 @@
 // Only the board's own collections are accepted, so a file can never write team access or profiles.
 const COLLECTIONS = ["tasks", "ideas", "comments"];
 const CONFIG_PATH = "config/board";
+const EPICS_PATH = "config/epics"; // optional: present once the epic list has been changed
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isSafeId = (id) => id.length > 0 && !id.includes("/") && id !== "." && id !== ".." && !/^__.*__$/.test(id);
@@ -25,11 +26,16 @@ export function parseBoardFile(text) {
   if (!tasks.length) fail("The file has no tasks.");
   if (tasks.some((t) => typeof t.title !== "string")) fail("Every task needs a title.");
 
-  const extra = Object.keys(data.docs).find((path) => path !== CONFIG_PATH);
+  const extra = Object.keys(data.docs).find((path) => path !== CONFIG_PATH && path !== EPICS_PATH);
   if (extra !== undefined) fail(`The file has an unexpected entry: ${extra}.`);
   const config = data.docs[CONFIG_PATH];
   if (!isRecord(config) || !Array.isArray(config.sprints)) fail("The file has no board settings or sprint list.");
 
+  const epics = data.docs[EPICS_PATH];
+  if (epics !== undefined) {
+    const names = epics?.names;
+    if (!Array.isArray(names) || !names.length || names.length > 30 || names.some((n) => typeof n !== "string" || !n.trim() || n.length > 60) || Object.keys(epics).length !== 1) fail("The epic list in this file is invalid.");
+  }
   return data;
 }
 
